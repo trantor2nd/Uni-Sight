@@ -1,0 +1,44 @@
+name: mobile_manip
+
+shape_meta: &shape_meta
+  obs:
+    image_base:
+      shape: [3, 224, 224]
+      type: rgb
+      horizon: ${n_obs_steps}
+    image_arm:
+      shape: [3, 224, 224]
+      type: rgb
+      horizon: ${n_obs_steps}
+    depth_base:
+      shape: [1024, 3]
+      type: point_cloud
+      horizon: ${n_obs_steps}
+    depth_arm:
+      shape: [1024, 3]
+      type: point_cloud
+      horizon: ${n_obs_steps}
+    lidar:
+      shape: [2048, 3]
+      type: point_cloud
+      horizon: ${n_obs_steps}
+    agent_pos:
+      shape: [15]
+      type: low_dim
+      horizon: ${n_obs_steps}
+  action:
+    shape: [15]
+    horizon: ${horizon}
+
+dataset:
+  _target_: uni_sight.dataset.unisight_dataset.UniSightDataset
+  data_path: ./data/UniSight_data
+  task_name: ""
+  control_mode: unified
+  pad_before: ${eval:'${n_obs_steps}-1'}
+  pad_after: ${eval:'${horizon}-${n_obs_steps}'}
+  num_depth_points: 1024
+  num_lidar_points: 2048
+  img_size: 224
+  use_precomputed_vlie: false
+  use_precomputed_lfa: false

@@ -1,0 +1,45 @@
+name: synthetic_demo
+
+shape_meta: &shape_meta
+  obs:
+    image_base:
+      shape: [3, 224, 224]
+      type: rgb
+      horizon: ${n_obs_steps}
+    image_arm:
+      shape: [3, 224, 224]
+      type: rgb
+      horizon: ${n_obs_steps}
+    depth_base:
+      shape: [512, 3]
+      type: point_cloud
+      horizon: ${n_obs_steps}
+    depth_arm:
+      shape: [512, 3]
+      type: point_cloud
+      horizon: ${n_obs_steps}
+    lidar:
+      shape: [1024, 3]
+      type: point_cloud
+      horizon: ${n_obs_steps}
+    agent_pos:
+      shape: [15]
+      type: low_dim
+      horizon: ${n_obs_steps}
+  action:
+    shape: [15]
+    horizon: ${horizon}
+
+dataset:
+  _target_: uni_sight.dataset.synthetic_dataset.SyntheticUniSightDataset
+  num_episodes: 6
+  episode_length: 20
+  n_obs_steps: ${n_obs_steps}
+  horizon: ${horizon}
+  img_size: 224
+  num_depth_points: 512
+  num_lidar_points: 1024
+  state_dim: 15
+  action_dim: 15
+  include_precomputed_vlie: false
+  seed: 42

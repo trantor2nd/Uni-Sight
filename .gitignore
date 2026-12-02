@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+
+# Environments
+.venv/
+envs/
+venv/
+
+# Outputs, checkpoints, logs, cache, and local datasets
+outputs/
+data/
+runs/
+logs/
+cache/
+checkpoints/
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.safetensors
+wandb/
+.runtime/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

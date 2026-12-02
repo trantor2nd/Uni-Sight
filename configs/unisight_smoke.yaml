@@ -1,0 +1,37 @@
+# Fast self-contained smoke-test config (synthetic dual RGB-D + LiDAR data).
+# Runs full VLIE + LFA + DTP + LiDAR-guided training and DDIM denoising inference.
+defaults:
+  - unisight
+  - override task: synthetic_demo
+  - _self_
+
+exp_name: "unisight_smoke"
+
+policy:
+  vlie_cfg:
+    mode: lightweight
+  lfa_cfg:
+    mode: lightweight
+  depth_encoder_cfg:
+    num_points: 512
+  lidar_encoder_cfg:
+    num_points: 1024
+
+dataloader:
+  batch_size: 4
+  num_workers: 0
+  shuffle: true
+  pin_memory: false
+
+training:
+  num_epochs: 3
+  max_train_steps: 6
+  max_val_steps: 2
+  val_every: 1
+  checkpoint_every: 1
+  lr_warmup_steps: 2
+  use_ema: true
+
+checkpoint:
+  save_ckpt: true
+  save_last_ckpt: true

@@ -1,0 +1,16 @@
+# Stage 2: Freeze base diffusion U-Net parameters theta and train the LiDAR PyramidCNN
+# + LiDAR-Guided Constraint Transformer Decoder g(f_L, f_u, t) (Section 4.3.2, Eq. 14-15).
+defaults:
+  - unisight
+  - _self_
+
+exp_name: "unisight_stage2_lidar"
+
+policy:
+  training_stage: lidar_refine
+  use_lidar_cond: true
+
+training:
+  pretrained_base_ckpt: null  # Pass Stage 1 checkpoint path via CLI
+  num_epochs: 100
+  lr_warmup_steps: 100

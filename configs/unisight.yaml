@@ -1,0 +1,167 @@
+defaults:
+  - task: mobile_manip
+  - _self_
+
+name: train_unisight
+_target_: uni_sight.workspace.unisight_workspace.UniSightWorkspace
+
+task_name: ${task.name}
+shape_meta: ${task.shape_meta}
+exp_name: "unisight_e2e"
+
+n_obs_steps: 2
+horizon: 16
+n_action_steps: 15
+
+policy:
+  _target_: uni_sight.policy.unisight_policy.UniSightPolicy
+  shape_meta: ${shape_meta}
+  horizon: ${horizon}
+  n_action_steps: ${n_action_steps}
+  n_obs_steps: ${n_obs_steps}
+  num_inference_steps: 10
+
+  embed_dim: 256
+  fusion_dim: 256
+  fusion_num_heads: 4
+  fusion_type: dtp  # dtp | concat | add
+
+  use_vlie: true
+  use_lfa: true
+  use_depth: true
+  use_lidar_cond: true
+  fuse_lidar_in_adapter: false
+  training_stage: joint  # joint | base | lidar_refine
+
+  vlie_cfg:
+    mode: online  # online (Qwen2.5-VL) | precomputed | lightweight
+    model_name_or_path: Qwen/Qwen2.5-VL-3B-Instruct
+    top_k: 8
+    out_dim: 256
+    freeze_vlm: true
+    torch_dtype: bfloat16
+    attn_implementation: sdpa
+
+  lfa_cfg:
+    mode: dift  # dift (Stable Diffusion) | precomputed | lightweight
+    sd_model_id: stabilityai/stable-diffusion-2-1
+    sd_timestep: 261
+    up_ft_index: 1
+    ensemble_size: 1
+    dift_channels: 1280
+    out_dim: 256
+    pool_grid_size: 2
+    use_correspondence_refine: true
+    dift_img_size: 256
+    torch_dtype: float16
+
+  rgb_encoder_cfg:
+    arch: resnet18
+    pretrained: false
+    frozen: false
+    share_weights: false
+    out_dim: 256
+    img_size: [224, 224]
+
+  depth_encoder_cfg:
+    in_channels: 3
+    h_dim: 128
+    out_dim: 256
+    num_layers: 4
+    num_points: 1024
+    point_downsample: true
+
+  lidar_encoder_cfg:
+    in_channels: 3
+    h_dim: 128
+    out_dim: 256
+    num_layers: 4
+    num_points: 2048
+    point_downsample: true
+
+  state_encoder_cfg:
+    hidden_dims: [128, 256]
+    out_dim: 256
+
+  lidar_decoder_cfg:
+    d_model: 256
+    nhead: 4
+    num_decoder_layers: 2
+    dim_feedforward: 512
+    dropout: 0.0
+    zero_init_output: true
+
+  diffusion_step_embed_dim: 128
+  down_dims: [256, 512, 1024]
+  kernel_size: 5
+  n_groups: 8
+  condition_type: film
+  use_down_condition: true
+  use_mid_condition: true
+  use_up_condition: true
+
+  # Table 4 optimal config: 500 training timesteps, 10 DDIM inference steps
+  noise_scheduler:
+    _target_: diffusers.schedulers.scheduling_ddim.DDIMScheduler
+    num_train_timesteps: 500
+    beta_start: 0.0001
+    beta_end: 0.02
+    beta_schedule: squaredcos_cap_v2
+    clip_sample: true
+    set_alpha_to_one: true
+    steps_offset: 0
+    prediction_type: sample
+
+ema:
+  _target_: uni_sight.model.dtp.ema_model.EMAModel
+  update_after_step: 0
+  inv_gamma: 1.0
+  power: 0.75
+  min_value: 0.0
+  max_value: 0.9999
+
+dataloader:
+  batch_size: 16
+  num_workers: 4
+  shuffle: true
+  pin_memory: true
+  persistent_workers: false
+
+optimizer:
+  _target_: torch.optim.AdamW
+  lr: 1.0e-4
+  betas: [0.95, 0.999]
+  eps: 1.0e-8
+  weight_decay: 1.0e-6
+
+training:
+  device: "cuda:0"
+  seed: 42
+  debug: false
+  resume: false
+  pretrained_base_ckpt: null
+  lr_scheduler: cosine
+  lr_warmup_steps: 500
+  num_epochs: 300
+  gradient_accumulate_every: 1
+  max_grad_norm: 1.0
+  use_ema: true
+  checkpoint_every: 50
+  val_every: 25
+  max_train_steps: null
+  max_val_steps: 10
+
+checkpoint:
+  save_ckpt: true
+  topk:
+    monitor_key: test_mean_score
+    mode: max
+    k: 1
+    format_str: "epoch={epoch:04d}-score={test_mean_score:.4f}.ckpt"
+  save_last_ckpt: true
+
+hydra:
+  job:
+    override_dirname: ${name}
+  run:
+    dir: outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${exp_name}

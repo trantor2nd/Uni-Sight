@@ -1,0 +1,11 @@
+# Stage 1: Train multi-domain encoders, fusion adapter, and base diffusion U-Net u_theta
+# before freezing theta for Stage 2 LiDAR-guided constraint training (Section 4.3.2).
+defaults:
+  - unisight
+  - _self_
+
+exp_name: "unisight_stage1_base"
+
+policy:
+  training_stage: base
+  use_lidar_cond: false
